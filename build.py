@@ -52,7 +52,7 @@ def runtime(source, target, version, commit):
             files[name] = folder / name
 
     include(source, ["engine.py", "windows.lua", "desktop.py", "uninstall.py",
-                     "shell.ps1", "Lmod.psm1", "README.md", "VERSION", "NOTICE.md"])
+                     "shell.ps1", "Lmod.psm1", "README.md", "VERSION", "NOTICE.md", "DEPLOYMENT.md", "Lmod.cmd"])
     include(HOME, ["python.exe", "pythonw.exe", "python314.dll", "python3.dll",
                    "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"])
     include(HOME, ["DLLs/" + name for name in (
