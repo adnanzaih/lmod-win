@@ -51,7 +51,8 @@ def runtime(source, target, version, commit):
         for name in names:
             files[name] = folder / name
 
-    include(source, ["engine.py", "windows.lua", "desktop.py", "uninstall.py",
+    files["uninstall.py"] = source / "installer/uninstall.py"
+    include(source, ["engine.py", "windows.lua", "desktop.py",
                      "shell.ps1", "Lmod.psm1", "README.md", "VERSION", "NOTICE.md", "DEPLOYMENT.md", "Lmod.cmd"])
     include(HOME, ["python.exe", "pythonw.exe", "python314.dll", "python3.dll",
                    "vcruntime140.dll", "vcruntime140_1.dll", "LICENSE.txt"])
@@ -104,11 +105,11 @@ def verify(source, installer, portable, env):
         for name in expected:
             if sha256(installed / name) != sha256(unpacked / name):
                 raise RuntimeError(f"Installer and ZIP differ at {name}")
-        for test in ("test.py", "gui_test.py"):
-            subprocess.run([folder / "python.exe", "-B", source / test], env=env,
+        for test in ("test_engine.py", "gui_smoke.py"):
+            subprocess.run([folder / "python.exe", "-B", source / "tests" / test], env=env,
                            cwd=folder, check=True, timeout=90)
         subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-File",
-                        source / "verify.ps1", "-Folder", folder],
+                        source / "tests/verify.ps1", "-Folder", folder],
                        cwd=folder, env=env, check=True, timeout=90)
     # An existing destination must never be overwritten.
     if subprocess.run([installer, "/extract", installed], timeout=30).returncode == 0:
@@ -150,7 +151,7 @@ def main():
     subprocess.run([CSC, "/nologo", "/target:winexe", "/platform:x64",
                     f"/resource:{portable},payload", "/r:System.IO.Compression.dll",
                     "/r:System.IO.Compression.FileSystem.dll", f"/out:{installer}",
-                    source / "Setup.cs", assembly], check=True)
+                    source / "installer/Setup.cs", assembly], check=True)
     verify(source, installer, portable, env)
     (release / "SHA256SUMS.txt").write_text(
         "".join(f"{sha256(p)}  {p.name}\n" for p in [installer, portable]), encoding="ascii")

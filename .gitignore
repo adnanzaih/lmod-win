@@ -6,3 +6,20 @@ __pycache__/
 *.pyc
 /source.tar
 /setup.ini
+
+# Local developer environments and credentials
+.venv/
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+.pytest_cache/
+.vs/
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
