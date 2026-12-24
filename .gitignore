@@ -1,0 +1,8 @@
+﻿/deps/
+/build/
+/upstream/
+/dist/
+__pycache__/
+*.pyc
+/source.tar
+/setup.ini

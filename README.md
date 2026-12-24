@@ -1,0 +1,62 @@
+﻿# Lmod for Windows · preview
+
+This x64 desktop port embeds the TACC Lmod 9.5.1 Lua engine with a Windows adapter, Tcl/Tk, Lua 5.4 via Lupa and a private CPython 3.14 runtime. It manages environments for software already installed on the machine. Only add trusted module trees. Discovery and display can execute modulefile code.
+
+## Install and try it
+
+Run **dist\LmodSetup.exe**, accept the per-user install, and open **Lmod for Windows** from Start. The unsigned preview installs under %LOCALAPPDATA%\Programs\LmodWin. It leaves system PATH and PowerShell profiles alone. Uninstall through Windows Settings before installing another build. Store custom modules outside the installation folder.
+
+Select **demo/1.0**, choose **Load**, then **Open PowerShell**. Run `lmod-demo` to see the active demo. Unload the module and open a new shell to see the difference. Existing processes retain their environment. GUI changes last until the app exits. Save a named collection to reuse a selection. Add the same module folders before restoring it.
+
+To use an existing PowerShell session, run the following commands. Local policy must permit PowerShell modules.
+
+```powershell
+Import-Module "$env:LOCALAPPDATA\Programs\LmodWin\Lmod.psm1"
+module avail
+module load demo
+lmod-demo
+module list
+module show demo
+module spider demo
+module save workstation
+module purge
+module restore workstation
+module unload demo
+```
+
+## Add software
+
+Create a file such as D:\Modules\solver\2.0.lua, adapting the paths below. Select **Add folder** and choose D:\Modules or run `module use D:\Modules`.
+
+```lua
+help("Simulation tools")
+whatis("Solver 2.0")
+local root = "C:/Applications/Solver/2.0"
+setenv("SOLVER_ROOT", root)
+prepend_path("PATH", pathJoin(root,"bin"))
+```
+
+Inside Lmod, /C/Tools represents C:\Tools. Windows-facing PATH and MODULEPATH use semicolons. LOADEDMODULES uses Lmod's colon separator. The GUI reads terse availability and displays module show output. PowerShell exposes the underlying commands through module plus a basic ml shorthand.
+
+## Compatibility limits
+
+This is a preview. The full upstream regression suite has not run. Smoke tests cover Lua and simple Tcl modules, dependency and conflict handling, discovery, use, list, show, spider, purge, collections and GUI load/unload. Collection checks use modulefile content hashes. Missing-module diagnostics skip the Unix subprocess search.
+
+The Windows bridge implements part of POSIX and LuaFileSystem. Unix process control, signals, shell scripts, source_sh, shell aliases/functions, external cache utilities and site hooks lack full Windows integration. Advanced Tcl, redirects, unusual delimiters, non-ASCII paths, UNC shares, symlinks and large hierarchies need further testing. Avoid Unix shell commands in modulefiles. Some commands may fail or have different output. PowerShell applies environment changes only. Windows command prompt has no dedicated integration.
+
+## Development
+
+The included vendor directory contains the runtime sources from [TACC/Lmod](https://github.com/TACC/Lmod/tree/886f45a8828a90f4f41d5f3c3a81b3478e9fb6bf) and its license. prepare.py regenerates vendor from a matching upstream source tree containing src, tools, shells, messageDir and License. It is optional for normal builds. The upstream tests include filenames incompatible with Windows.
+
+Use 64-bit Python 3.14 with Tcl/Tk, Lupa 2.9 and the .NET Framework 4.x C# compiler. From this folder run
+
+```powershell
+python -m pip install --target deps lupa==2.9
+$env:PYTHONPATH = 'deps'
+python test.py
+python gui_test.py
+python build.py
+```
+
+For an unregistered portable copy, run the installer with /extract and a new destination directory. Start pythonw.exe with desktop.py from that directory. The extraction mode skips Start menu and uninstall registration.
+
