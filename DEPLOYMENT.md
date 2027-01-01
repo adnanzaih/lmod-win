@@ -48,6 +48,21 @@ Keep site modules outside the application tree. Use trusted, access-controlled m
 
 Build on a clean x64 CPython 3.14 installation with Tcl/Tk and the .NET Framework C# compiler. The build packages the base interpreter's standard library and DLLs. Use a trusted unmodified interpreter. The tested version is 3.14.2. Git must be available and the working tree clean. Python downloads the exact wheel specified by requirements-build.txt on first build. To build disconnected, prepopulate build/wheels with that wheel and run python build.py --offline.
 
-The build snapshots HEAD, compiles `installer/Setup.cs`, verifies installer extraction and portable contents, runs engine, hidden GUI and PowerShell checks on both copies, then places the artifacts under dist. Build workspaces are under build. The GitHub Actions workflow runs these checks and uploads workflow artifacts when hosted. It does not publish a public release.
+The build snapshots HEAD, compiles `installer/Setup.cs`, verifies installer extraction and portable contents, runs engine, hidden GUI and PowerShell checks on both copies, then places the artifacts under dist. Build workspaces are under build. Branch pushes, pull requests and manual runs upload the verified packages as the `LmodWin-x64` workflow artifact.
+
+### Publishing a release
+
+Set `VERSION` to the target major.minor.patch number and merge the change into main. From the clean, reviewed commit, push a new tag. For example, with `0.1.0` in `VERSION`, publish the next release candidate with
+
+```powershell
+git tag -a v0.1.0-rc.2 -m "LmodWin 0.1.0 release candidate 2"
+git push origin refs/tags/v0.1.0-rc.2
+```
+
+For the stable release, use `v0.1.0` in both commands and update the message. Increment `VERSION` for the next release cycle. Use a fresh tag for each published build.
+
+Only a tag push publishes to [GitHub Releases](https://github.com/adnanzaih/lmod-win/releases). The build rejects mismatched versions and accepts only `vX.Y.Z` or `vX.Y.Z-rc.N` with a positive candidate number. Candidates are marked as prereleases. To test one locally, run `python build.py --release-tag v0.1.0-rc.2`. The numeric assembly version stays at X.Y.Z.0. Package filenames, bundled VERSION, release.json and the installer product version include the candidate suffix.
+
+The release job verifies the downloaded checksums and publishes the unsigned setup EXE, portable ZIP and SHA256SUMS.txt with generated notes. It uses the built-in GitHub token with contents write access limited to that job. Restrict creation of `v*` tags to trusted maintainers.
 
 Before broader distribution, validate the registered install/uninstall cycle and site workloads on each supported Windows image, review redistribution notices and use the organization's Authenticode signing process. Sign the final installer before regenerating its digest and distributing it. Record the approved revision and retain the previous release for rollback.

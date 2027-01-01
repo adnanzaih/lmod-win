@@ -24,6 +24,17 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
+def release_version(base, tag):
+    number = r"(?:0|[1-9][0-9]*)"
+    if not re.fullmatch(rf"{number}\.{number}\.{number}", base):
+        raise SystemExit("VERSION must be major.minor.patch without leading zeros")
+    if tag is None:
+        return base
+    if not re.fullmatch(rf"v{re.escape(base)}(?:-rc\.[1-9][0-9]*)?", tag):
+        raise SystemExit(f"Expected v{base} or v{base}-rc.N with N >= 1")
+    return tag[1:]
+
+
 def sha256(file):
     with file.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -119,6 +130,7 @@ def verify(source, installer, portable, env):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="Use build/wheels only")
+    parser.add_argument("--release-tag", help="Validate vX.Y.Z or vX.Y.Z-rc.N against VERSION")
     args = parser.parse_args()
     if sys.version_info[:2] != (3, 14) or sys.maxsize < 2**32 or platform.machine() != "AMD64":
         raise SystemExit("Use Windows x64 CPython 3.14 with Tcl/Tk")
@@ -132,9 +144,10 @@ def main():
     git("archive", "--format=zip", "-o", str(snapshot), commit)
     with ZipFile(snapshot) as archive:
         archive.extractall(source)
-    version = (source / "VERSION").read_text().strip()
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise SystemExit("VERSION must be major.minor.patch")
+    base = (source / "VERSION").read_text().strip()
+    version = release_version(base, args.release_tag)
+    if version != base:
+        (source / "VERSION").write_text(version + "\n", encoding="ascii")
     dependencies(source, args.offline)
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("LMOD", "_MODULETABLE", "__LMOD", "PYTHON", "TCL_", "TK_"))
@@ -146,7 +159,7 @@ def main():
     installer = release / (prefix + "-setup.exe")
     runtime(source, portable, version, commit)
     assembly = work / "Version.cs"
-    assembly.write_text(f'[assembly:System.Reflection.AssemblyVersion("{version}.0")]\n'
+    assembly.write_text(f'[assembly:System.Reflection.AssemblyVersion("{base}.0")]\n'
                         f'[assembly:System.Reflection.AssemblyInformationalVersion("{version}+{commit}")]\n')
     subprocess.run([CSC, "/nologo", "/target:winexe", "/platform:x64",
                     f"/resource:{portable},payload", "/r:System.IO.Compression.dll",

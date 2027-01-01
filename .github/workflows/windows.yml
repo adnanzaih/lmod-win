@@ -1,5 +1,10 @@
 name: Windows packages
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -14,9 +19,60 @@ jobs:
         with:
           python-version: '3.14.2'
           architecture: x64
-      - run: python build.py
+      - name: Build and test installer and portable package
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            python build.py --release-tag="$env:GITHUB_REF_NAME"
+          } else {
+            python build.py
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: LmodWin-x64
           path: dist/
+          compression-level: 0
           if-no-files-found: error
+      - name: Extract verified portable binaries
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem dist -Recurse -File -Filter '*-portable.zip')
+          if ($packages.Count -ne 1) { throw 'Expected one portable package' }
+          python -m zipfile -e $packages[0].FullName "$env:RUNNER_TEMP/LmodWin-binaries"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LmodWin-win-x64-binaries
+          path: ${{ runner.temp }}/LmodWin-binaries/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LmodWin-x64
+          path: dist
+      - name: Verify checksums and publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          cd "dist/$version-${GITHUB_SHA:0:10}"
+          sha256sum --check --strict SHA256SUMS.txt
+          flags=()
+          if [[ "$version" == *-rc.* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "LmodWin $version" "${flags[@]}" \
+            "LmodWin-$version-win-x64-setup.exe" \
+            "LmodWin-$version-win-x64-portable.zip" SHA256SUMS.txt

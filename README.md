@@ -12,6 +12,10 @@ This independent port embeds the TACC Lmod 9.5.1 Lua engine with a Windows adapt
 
 Build the packages [from source](#development) or download the artifact from a successful **Windows packages** run in GitHub Actions. Extract the artifact before using it.
 
+Download the installer or portable ZIP from [GitHub Releases](https://github.com/adnanzaih/lmod-win/releases). See [release instructions](DEPLOYMENT.md#publishing-a-release) for versioning and publishing.
+
+For a development build, open a successful [Windows packages run](https://github.com/adnanzaih/lmod-win/actions/workflows/windows.yml) and download **LmodWin-win-x64-binaries** under Artifacts. Extract the entire archive and run `Lmod.cmd`. Keep the bundled executables, DLLs, scripts and modules together. The release portable ZIP contains the same files for a given build.
+
 Run `LmodWin-<version>-win-x64-setup.exe`, accept the per-user install, and open **Lmod for Windows** from Start. The unsigned preview installs under %LOCALAPPDATA%\Programs\LmodWin. It leaves system PATH and PowerShell profiles alone. Uninstall through Windows Settings before installing another build. Store custom modules outside the installation folder.
 
 Type `demo` in **Search**, select **demo/1.0**, and review **Module details**. Choose **Load**. The status changes to **Loaded** and the button changes to **Unload**.
