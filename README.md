@@ -4,6 +4,8 @@
 
 Load and unload scientific software environments from a desktop app or PowerShell. Each shell can use a different set of tools without changing the system PATH.
 
+![Lmod lists the available demo and legacy modules. Module details shows how demo/1.0 sets DEMO and updates PATH.](docs/screenshots/browse.png)
+
 This independent port embeds the TACC Lmod 9.5.1 Lua engine with a Windows adapter, Tcl/Tk, Lua 5.4 via Lupa and a private CPython 3.14 runtime. It manages environments for software already installed on the machine. Only add trusted module trees. Discovery and display can execute modulefile code.
 
 ## Install and try it
@@ -12,7 +14,13 @@ Build the packages [from source](#development) or download the artifact from a s
 
 Run `LmodWin-<version>-win-x64-setup.exe`, accept the per-user install, and open **Lmod for Windows** from Start. The unsigned preview installs under %LOCALAPPDATA%\Programs\LmodWin. It leaves system PATH and PowerShell profiles alone. Uninstall through Windows Settings before installing another build. Store custom modules outside the installation folder.
 
-Select **demo/1.0**, choose **Load**, then **Open PowerShell**. Run `lmod-demo` to see the active demo. Unload the module and open a new shell to see the difference. Existing processes retain their environment. GUI changes last until the app exits. Save a named collection to reuse a selection. Add the same module folders before restoring it.
+Type `demo` in **Search**, select **demo/1.0**, and review **Module details**. Choose **Load**. The status changes to **Loaded** and the button changes to **Unload**.
+
+![Search filtered to demo with one module loaded, the Unload button below the list, and Open PowerShell at the top right.](docs/screenshots/loaded.png)
+
+Choose **Open PowerShell** and run `lmod-demo` to see the active demo. Unload the module and open a new shell to see the difference. Existing processes retain their environment.
+
+GUI changes last until the app exits. Use **Save collection** to name the current selection. To reuse it later, add the same module folders with **Add folder**, then choose **Restore** and enter the collection name.
 
 To use an existing PowerShell session, run the following commands. Local policy must permit PowerShell modules.
 
