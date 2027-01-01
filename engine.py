@@ -16,14 +16,18 @@ def path(s):
 def restore_paths(value, before):
     # Preserve spelling and duplicates when Lmod prepends/appends to a Windows list.
     original = before.split(';') if before else []
-    known = {unix(x).rstrip('/'):x for x in original}
-    unique = [x for x in known if x and x in value.split(':')]
+    keys = [re.sub('/+', '/', unix(x)).replace('/./', '/').rstrip('/') for x in original]
+    known = dict(zip(keys, original))
     items = value.split(':')
+    present = set(items)
+    unique = [x for x in known if x and x in present]
+    restored = [known.get(x, path(x).replace('/', '\\')) for x in items]
     for i in range(len(items)):
         if unique and items[i:i+len(unique)] == unique:
-            items[i:i+len(unique)] = [unix(x).rstrip('/') for x in original if not x or unix(x).rstrip('/') in unique]
+            # Use each original spelling, even when multiple entries share a key.
+            restored[i:i+len(unique)] = [x for x, key in zip(original, keys) if not x or key in present]
             break
-    return ';'.join(known.get(x,path(x).replace('/','\\')) for x in items)
+    return ';'.join(restored)
 
 class Exit(Exception): pass
 

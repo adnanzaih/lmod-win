@@ -6,6 +6,9 @@ from engine import run, MODULES
 def test_engine():
     tmp=str(Path('build',uuid.uuid4().hex).resolve())
     e=dict(os.environ,USERPROFILE=tmp,MODULEPATH=str(MODULES))
+    # Runner tool directories can recur with different separator spellings.
+    tools = str(Path(tmp, 'runner tools'))
+    e['PATH'] = tools + ';' + e['PATH'] + ';' + tools + '\\;' + tools + r'\\bin'
     extra=Path(tmp,'custom modules')
     extra.mkdir(parents=True)
     (extra/'analysis.lua').write_text('depends_on("demo")\nsetenv("ANALYSIS","1")')
