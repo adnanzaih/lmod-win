@@ -52,6 +52,10 @@ The build snapshots HEAD, compiles `installer/Setup.cs`, verifies installer extr
 
 ### Publishing a release
 
+For a stable release, merge the intended VERSION into main. Open **Actions ? Windows packages ? Run workflow**, select **main**, check **Publish the version in VERSION from main after tests pass**, and run the workflow. The release job creates the tag on the tested commit and uploads the assets to [GitHub Releases](https://github.com/adnanzaih/lmod-win/releases). An existing tag blocks manual publication. Leave the box unchecked for a build only.
+
+#### Alternative tag push for stable or candidate builds
+
 Set `VERSION` to the target major.minor.patch number and merge the change into main. From the clean, reviewed commit, push a new tag. For example, with `0.1.0` in `VERSION`, publish the next release candidate with
 
 ```powershell
@@ -61,7 +65,7 @@ git push origin refs/tags/v0.1.0-rc.2
 
 For the stable release, use `v0.1.0` in both commands and update the message. Increment `VERSION` for the next release cycle. Use a fresh tag for each published build.
 
-Only a tag push publishes to [GitHub Releases](https://github.com/adnanzaih/lmod-win/releases). The build rejects mismatched versions and accepts only `vX.Y.Z` or `vX.Y.Z-rc.N` with a positive candidate number. Candidates are marked as prereleases. To test one locally, run `python build.py --release-tag v0.1.0-rc.2`. The numeric assembly version stays at X.Y.Z.0. Package filenames, bundled VERSION, release.json and the installer product version include the candidate suffix.
+The build rejects mismatched versions and accepts only `vX.Y.Z` or `vX.Y.Z-rc.N` with a positive candidate number. Candidates are marked as prereleases. To test one locally, run `python build.py --release-tag v0.1.0-rc.2`. The numeric assembly version stays at X.Y.Z.0. Package filenames, bundled VERSION, release.json and the installer product version include the candidate suffix.
 
 The release job verifies the downloaded checksums and publishes the unsigned setup EXE, portable ZIP and SHA256SUMS.txt with generated notes. It uses the built-in GitHub token with contents write access limited to that job. Restrict creation of `v*` tags to trusted maintainers.
 
